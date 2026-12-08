@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Secrets and local settings
+.env
+
+# Data (large files are versioned with DVC from Session 2)
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/*.dvc
+!data/raw/.gitignore
+data/processed/
+*.pkl
+*.joblib
+
+# Experiment tracking and artifacts
+mlruns/
+mlartifacts/
+outputs/
+models/
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store

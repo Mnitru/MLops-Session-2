@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the project
+        run: pip install -e ".[dev]"
+
+      - name: Run tests
+        run: pytest
+
+      # TODO (Session 3): add the following steps, one at a time.
+      #
+      # 1. Lint and format check
+      #      run: ruff check . && ruff format --check .
+      #
+      # 2. Validate the sample data against a Pandera schema
+      #      run: python -m mlproject.validate --data data/sample/credit_sample.csv
+      #
+      # 3. Smoke training on the sample data (a few seconds, not the full dataset)
+      #      run: python -m mlproject.train --smoke
+      #
+      # 4. Quality gate: fail if the metric is below the threshold
+      #      run: python -m mlproject.evaluate --min-roc-auc 0.65
+      #
+      # Remember: CI cannot reach the MLflow server or the DVC folder on your laptop,
+      # so it must only use data/sample/.
+
+  # TODO (Session 3, stretch goal): build and push the Docker image to GHCR on merge to main.
+  # docker:
+  #   needs: test
+  #   if: github.ref == 'refs/heads/main'
+  #   runs-on: ubuntu-latest
+  #   permissions:
+  #     contents: read
+  #     packages: write
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: docker/login-action@v3
+  #       with:
+  #         registry: ghcr.io
+  #         username: ${{ github.actor }}
+  #         password: ${{ secrets.GITHUB_TOKEN }}
+  #     - uses: docker/build-push-action@v6
+  #       with:
+  #         context: .
+  #         file: docker/api/Dockerfile
+  #         push: true
+  #         tags: ghcr.io/${{ github.repository }}:latest

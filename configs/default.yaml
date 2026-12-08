@@ -1,0 +1,17 @@
+# Project parameters. Keep settings here, not in the code.
+seed: 42
+
+data:
+  raw_path: data/raw/credit.csv
+  sample_path: data/sample/credit_sample.csv
+  target: default
+  test_size: 0.2
+
+model:
+  n_estimators: 200
+  max_depth: 8
+
+# Used from Session 2 onwards
+mlflow:
+  tracking_uri: http://localhost:5000
+  experiment_name: credit-default
