@@ -3,6 +3,7 @@
     python -m mlproject.train
     python -m mlproject.train model.max_depth=12
     python -m mlproject.train -m model.max_depth=4,8,12 model.n_estimators=100,300
+    python -m mlproject.train model.max_depth=8 model.n_estimators=300 mlflow.register=true
     python -m mlproject.train data.raw_path=data/sample/credit_sample.csv   # quick smoke run
 
 Every run logs its parameters, metrics, model and two tags (git_sha, data_hash) to the
@@ -45,6 +46,9 @@ def main(cfg: DictConfig) -> None:
             signature=infer_signature(result.X_train, result.model.predict(result.X_train)),
             input_example=result.X_train.head(3),
             skops_trusted_types=SKOPS_TRUSTED_TYPES,
+            registered_model_name=(
+                cfg.mlflow.registered_model_name if cfg.mlflow.register else None
+            ),
         )
 
     print({k: round(v, 4) for k, v in result.metrics.items()})
