@@ -25,8 +25,11 @@ data/processed/
 # Experiment tracking and artifacts
 mlruns/
 mlartifacts/
-outputs/
 models/
+
+# Hydra run folders (one per run, with the exact config in .hydra/config.yaml)
+outputs/
+multirun/
 
 # Editors
 .vscode/*
