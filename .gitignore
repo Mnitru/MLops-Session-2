@@ -25,6 +25,7 @@ data/processed/
 # Experiment tracking and artifacts
 mlruns/
 mlartifacts/
+mlflow.db
 models/
 
 # Hydra run folders (one per run, with the exact config in .hydra/config.yaml)
