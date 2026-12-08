@@ -1,20 +1,46 @@
-"""Training entry point, configured by Hydra (configs/default.yaml).
+"""Training entry point, configured by Hydra (configs/default.yaml) and tracked with MLflow.
 
     python -m mlproject.train
     python -m mlproject.train model.max_depth=12
+    python -m mlproject.train -m model.max_depth=4,8,12 model.n_estimators=100,300
     python -m mlproject.train data.raw_path=data/sample/credit_sample.csv   # quick smoke run
+
+Every run logs its parameters, metrics, model and two tags (git_sha, data_hash) to the
+MLflow server given by mlflow.tracking_uri.
 """
 
 import hydra
+import mlflow
+import mlflow.sklearn
+from mlflow.models import infer_signature
 from omegaconf import DictConfig, OmegaConf
 
+from mlproject.tracking import data_hash, flatten, git_sha
 from mlproject.training import fit_and_evaluate
 
 
 @hydra.main(version_base=None, config_path="../../configs", config_name="default")
 def main(cfg: DictConfig) -> None:
     config = OmegaConf.to_container(cfg, resolve=True)
-    result = fit_and_evaluate(config)
+
+    mlflow.set_tracking_uri(cfg.mlflow.tracking_uri)
+    mlflow.set_experiment(cfg.mlflow.experiment_name)
+
+    with mlflow.start_run():
+        mlflow.log_params(flatten(config))
+        mlflow.set_tags({"git_sha": git_sha(), "data_hash": data_hash(cfg.data.raw_path)})
+
+        result = fit_and_evaluate(config)
+        mlflow.log_metrics(result.metrics)
+
+        # MLflow 3 renamed `artifact_path` to `name`.
+        mlflow.sklearn.log_model(
+            result.model,
+            name="model",
+            signature=infer_signature(result.X_train, result.model.predict(result.X_train)),
+            input_example=result.X_train.head(3),
+        )
+
     print({k: round(v, 4) for k, v in result.metrics.items()})
 
 
