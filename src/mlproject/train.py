@@ -1,37 +1,56 @@
-"""Command-line training entry point (Session 1).
+"""Training entry point, configured by Hydra (configs/default.yaml) and tracked with MLflow.
 
-    python -m mlproject.train            # full dataset (data/raw/credit.csv)
-    python -m mlproject.train --smoke    # tiny sample, a few seconds
+    python -m mlproject.train
+    python -m mlproject.train model.max_depth=12
+    python -m mlproject.train -m model.max_depth=4,8,12 model.n_estimators=100,300
+    python -m mlproject.train model.max_depth=8 model.n_estimators=300 mlflow.register=true
+    python -m mlproject.train data.raw_path=data/sample/credit_sample.csv   # quick smoke run
+
+Every run logs its parameters, metrics, model and two tags (git_sha, data_hash) to the
+MLflow server given by mlflow.tracking_uri.
 """
 
-from __future__ import annotations
+import hydra
+import mlflow
+import mlflow.sklearn
+from mlflow.models import infer_signature
+from omegaconf import DictConfig, OmegaConf
 
-import argparse
-from pathlib import Path
-
-import joblib
-import yaml
-
+from mlproject.tracking import data_hash, flatten, git_sha
 from mlproject.training import fit_and_evaluate
 
+# MLflow 3 saves scikit-learn models with skops, which refuses any type that is not on an
+# allow-list. These are the only extra types our pipeline needs: our own feature function,
+# numpy dtypes and the tree structure of the random forest. All are created by this project.
+SKOPS_TRUSTED_TYPES = ["mlproject.features.add_features", "numpy.dtype", "sklearn.tree._tree.Tree"]
 
-def load_config(path: str = "configs/default.yaml") -> dict:
-    with open(path, encoding="utf-8") as f:
-        return yaml.safe_load(f)
 
+@hydra.main(version_base=None, config_path="../../configs", config_name="default")
+def main(cfg: DictConfig) -> None:
+    config = OmegaConf.to_container(cfg, resolve=True)
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="configs/default.yaml")
-    parser.add_argument("--smoke", action="store_true", help="train on data/sample only")
-    args = parser.parse_args()
+    mlflow.set_tracking_uri(cfg.mlflow.tracking_uri)
+    mlflow.set_experiment(cfg.mlflow.experiment_name)
 
-    cfg = load_config(args.config)
-    data_path = cfg["data"]["sample_path"] if args.smoke else cfg["data"]["raw_path"]
-    result = fit_and_evaluate(cfg, data_path)
+    with mlflow.start_run():
+        mlflow.log_params(flatten(config))
+        mlflow.set_tags({"git_sha": git_sha(), "data_hash": data_hash(cfg.data.raw_path)})
 
-    Path("models").mkdir(exist_ok=True)
-    joblib.dump(result.model, "models/model.joblib")
+        result = fit_and_evaluate(config)
+        mlflow.log_metrics(result.metrics)
+
+        # MLflow 3 renamed `artifact_path` to `name`.
+        mlflow.sklearn.log_model(
+            result.model,
+            name="model",
+            signature=infer_signature(result.X_train, result.model.predict(result.X_train)),
+            input_example=result.X_train.head(3),
+            skops_trusted_types=SKOPS_TRUSTED_TYPES,
+            registered_model_name=(
+                cfg.mlflow.registered_model_name if cfg.mlflow.register else None
+            ),
+        )
+
     print({k: round(v, 4) for k, v in result.metrics.items()})
 
 

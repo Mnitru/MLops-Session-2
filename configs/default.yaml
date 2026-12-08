@@ -15,3 +15,5 @@ model:
 mlflow:
   tracking_uri: http://localhost:5000
   experiment_name: credit-default
+  registered_model_name: credit-default
+  register: false

@@ -14,10 +14,10 @@ dist/
 .env
 
 # Data (large files are versioned with DVC from Session 2)
-data/raw/*
-!data/raw/.gitkeep
-!data/raw/*.dvc
-!data/raw/.gitignore
+# Ignore the data files, not the folder: with `data/raw/*`, DVC (dulwich) treats the whole
+# data/raw/ folder as ignored and never finds data/raw/*.dvc, so push/pull do nothing.
+data/raw/*.csv
+data/raw/*.parquet
 data/processed/
 *.pkl
 *.joblib
@@ -25,8 +25,12 @@ data/processed/
 # Experiment tracking and artifacts
 mlruns/
 mlartifacts/
-outputs/
+mlflow.db
 models/
+
+# Hydra run folders (one per run, with the exact config in .hydra/config.yaml)
+outputs/
+multirun/
 
 # Editors
 .vscode/*

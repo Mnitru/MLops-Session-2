@@ -84,6 +84,22 @@ so it must not be committed (the same rule applies to cloud credentials). Anyone
 runs the same two commands before `dvc pull`. Switching to a cloud bucket later only changes the remote URL
 (for example `s3://my-bucket`) and adds credentials in the same ignored file.
 
+## Session 2: train, track and register
+
+With the MLflow server running (`make up`, or `mlflow server ...` without Docker, see
+`docs/session2_report.md`) and the data restored (`dvc pull`):
+
+```bash
+python -m mlproject.train                                    # one run, configs/default.yaml
+python -m mlproject.train model.max_depth=12                 # override any value
+python -m mlproject.train -m model.max_depth=4,8,12 model.n_estimators=100,300   # 6 runs
+python -m mlproject.train model.max_depth=8 model.n_estimators=300 mlflow.register=true
+python scripts/load_champion.py                              # loads models:/credit-default@champion
+```
+
+On Windows, set `$env:PYTHONUTF8 = "1"` first (MLflow prints emoji). Results and the replay
+check are in `docs/session2_report.md`; choices are justified in `docs/design_decisions.md`.
+
 ## Git workflow
 
 1. Create a short-lived branch for each task: `git switch -c feat/short-description`.
