@@ -18,6 +18,11 @@ from omegaconf import DictConfig, OmegaConf
 from mlproject.tracking import data_hash, flatten, git_sha
 from mlproject.training import fit_and_evaluate
 
+# MLflow 3 saves scikit-learn models with skops, which refuses any type that is not on an
+# allow-list. These are the only extra types our pipeline needs: our own feature function,
+# numpy dtypes and the tree structure of the random forest. All are created by this project.
+SKOPS_TRUSTED_TYPES = ["mlproject.features.add_features", "numpy.dtype", "sklearn.tree._tree.Tree"]
+
 
 @hydra.main(version_base=None, config_path="../../configs", config_name="default")
 def main(cfg: DictConfig) -> None:
@@ -39,6 +44,7 @@ def main(cfg: DictConfig) -> None:
             name="model",
             signature=infer_signature(result.X_train, result.model.predict(result.X_train)),
             input_example=result.X_train.head(3),
+            skops_trusted_types=SKOPS_TRUSTED_TYPES,
         )
 
     print({k: round(v, 4) for k, v in result.metrics.items()})
