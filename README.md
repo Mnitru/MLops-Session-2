@@ -95,7 +95,11 @@ python -m mlproject.train model.max_depth=12                 # override any valu
 python -m mlproject.train -m model.max_depth=4,8,12 model.n_estimators=100,300   # 6 runs
 python -m mlproject.train model.max_depth=8 model.n_estimators=300 mlflow.register=true
 python scripts/load_champion.py                              # loads models:/credit-default@champion
+python -m mlproject.train model=logistic_regression model.C=0.1   # second model (config group)
+git checkout data-v1 -- data/raw/credit.csv.dvc && dvc checkout   # data v1 (data-v2: back to v2)
 ```
+
+Each run also logs a ROC curve and a permutation-importance plot under `plots/` in its artifacts.
 
 On Windows, set `$env:PYTHONUTF8 = "1"` first (MLflow prints emoji). Results and the replay
 check are in `docs/session2_report.md`; choices are justified in `docs/design_decisions.md`.
