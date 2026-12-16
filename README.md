@@ -86,8 +86,16 @@ runs the same two commands before `dvc pull`. Switching to a cloud bucket later 
 
 ## Session 2: train, track and register
 
-With the MLflow server running (`make up`, or `mlflow server ...` without Docker, see
-`docs/session2_report.md`) and the data restored (`dvc pull`):
+With the MLflow server running and the data restored (`dvc pull`). The server is `make up`, or,
+without Docker (Windows PowerShell; one worker, because the store is a single SQLite file):
+
+```powershell
+mlflow server --host 127.0.0.1 --port 5000 --workers 1 `
+  --backend-store-uri sqlite:///$HOME/mlflow-server/mlflow.db `
+  --artifacts-destination $HOME/mlflow-server/artifacts --serve-artifacts
+```
+
+Then:
 
 ```bash
 python -m mlproject.train                                    # one run, configs/default.yaml
@@ -101,8 +109,8 @@ git checkout data-v1 -- data/raw/credit.csv.dvc && dvc checkout   # data v1 (dat
 
 Each run also logs a ROC curve and a permutation-importance plot under `plots/` in its artifacts.
 
-On Windows, set `$env:PYTHONUTF8 = "1"` first (MLflow prints emoji). Results and the replay
-check are in `docs/session2_report.md`; choices are justified in `docs/design_decisions.md`.
+On Windows, set `$env:PYTHONUTF8 = "1"` first (MLflow prints emoji). Choices and results are
+in `docs/design_decisions.md`.
 
 ## Git workflow
 
