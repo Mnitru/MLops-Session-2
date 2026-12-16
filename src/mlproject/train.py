@@ -8,8 +8,8 @@
     python -m mlproject.train -m model=random_forest,logistic_regression
     python -m mlproject.train data.raw_path=data/sample/credit_sample.csv   # quick smoke run
 
-Every run logs its parameters, metrics, model and two tags (git_sha, data_hash) to the
-MLflow server given by mlflow.tracking_uri.
+Every run logs its parameters, metrics, model, two figures (ROC curve, permutation importance)
+and two tags (git_sha, data_hash) to the MLflow server given by mlflow.tracking_uri.
 """
 
 import hydra
@@ -18,6 +18,7 @@ import mlflow.sklearn
 from mlflow.models import infer_signature
 from omegaconf import DictConfig, OmegaConf
 
+from mlproject.plots import importance_figure, permutation_importances, roc_figure
 from mlproject.tracking import data_hash, flatten, git_sha
 from mlproject.training import fit_and_evaluate
 
@@ -40,6 +41,15 @@ def main(cfg: DictConfig) -> None:
 
         result = fit_and_evaluate(config)
         mlflow.log_metrics(result.metrics)
+
+        # Figures of the test split, stored with the run (Artifacts > plots/)
+        proba = result.model.predict_proba(result.X_test)[:, 1]
+        mlflow.log_figure(roc_figure(result.y_test, proba, cfg.model.name), "plots/roc_curve.png")
+        importances = permutation_importances(result.model, result.X_test, result.y_test, cfg.seed)
+        mlflow.log_figure(
+            importance_figure(importances, cfg.model.name), "plots/permutation_importance.png"
+        )
+        mlflow.log_table(importances, "plots/permutation_importance.json")
 
         # MLflow 3 renamed `artifact_path` to `name`.
         mlflow.sklearn.log_model(

@@ -30,6 +30,7 @@ tracking = [
     "mlflow",
     "dvc",
     "hydra-core",
+    "matplotlib",
 ]
 # Session 3
 pipeline = [
