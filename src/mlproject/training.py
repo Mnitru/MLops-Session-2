@@ -18,6 +18,8 @@ class TrainResult:
     model: Any
     metrics: dict[str, float]
     X_train: pd.DataFrame
+    X_test: pd.DataFrame
+    y_test: pd.Series
 
 
 def fit_and_evaluate(cfg, data_path: str | None = None) -> TrainResult:
@@ -29,6 +31,12 @@ def fit_and_evaluate(cfg, data_path: str | None = None) -> TrainResult:
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=cfg["data"]["test_size"], random_state=cfg["seed"], stratify=y
     )
-    model = build_pipeline(cfg["model"]["n_estimators"], cfg["model"]["max_depth"], cfg["seed"])
+    model = build_pipeline(cfg["model"], cfg["seed"])
     model.fit(X_train, y_train)
-    return TrainResult(model=model, metrics=evaluate(model, X_test, y_test), X_train=X_train)
+    return TrainResult(
+        model=model,
+        metrics=evaluate(model, X_test, y_test),
+        X_train=X_train,
+        X_test=X_test,
+        y_test=y_test,
+    )

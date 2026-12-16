@@ -84,6 +84,34 @@ so it must not be committed (the same rule applies to cloud credentials). Anyone
 runs the same two commands before `dvc pull`. Switching to a cloud bucket later only changes the remote URL
 (for example `s3://my-bucket`) and adds credentials in the same ignored file.
 
+## Session 2: train, track and register
+
+With the MLflow server running and the data restored (`dvc pull`). The server is `make up`, or,
+without Docker (Windows PowerShell; one worker, because the store is a single SQLite file):
+
+```powershell
+mlflow server --host 127.0.0.1 --port 5000 --workers 1 `
+  --backend-store-uri sqlite:///$HOME/mlflow-server/mlflow.db `
+  --artifacts-destination $HOME/mlflow-server/artifacts --serve-artifacts
+```
+
+Then:
+
+```bash
+python -m mlproject.train                                    # one run, configs/default.yaml
+python -m mlproject.train model.max_depth=12                 # override any value
+python -m mlproject.train -m model.max_depth=4,8,12 model.n_estimators=100,300   # 6 runs
+python -m mlproject.train model.max_depth=8 model.n_estimators=300 mlflow.register=true
+python scripts/load_champion.py                              # loads models:/credit-default@champion
+python -m mlproject.train model=logistic_regression model.C=0.1   # second model (config group)
+git checkout data-v1 -- data/raw/credit.csv.dvc && dvc checkout   # data v1 (data-v2: back to v2)
+```
+
+Each run also logs a ROC curve and a permutation-importance plot under `plots/` in its artifacts.
+
+On Windows, set `$env:PYTHONUTF8 = "1"` first (MLflow prints emoji). Choices and results are
+in `docs/design_decisions.md`.
+
 ## Git workflow
 
 1. Create a short-lived branch for each task: `git switch -c feat/short-description`.

@@ -10,6 +10,7 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
@@ -23,13 +24,35 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def build_pipeline(n_estimators: int, max_depth: int, seed: int) -> Pipeline:
+def build_classifier(model_cfg, seed: int):
+    """The classifier named by the `model` config group (configs/model/*.yaml).
+
+    A config without `name` is a random forest, the model of Session 1.
+    """
+    name = model_cfg.get("name", "random_forest")
+    if name == "random_forest":
+        return RandomForestClassifier(
+            n_estimators=model_cfg["n_estimators"],
+            max_depth=model_cfg["max_depth"],
+            random_state=seed,
+            n_jobs=1,
+        )
+    if name == "logistic_regression":
+        return LogisticRegression(
+            C=model_cfg["C"], max_iter=model_cfg["max_iter"], random_state=seed
+        )
+    raise ValueError(f"unknown model: {name}")
+
+
+def build_pipeline(model_cfg, seed: int) -> Pipeline:
     numeric = [*NUMERIC_COLUMNS, "loan_to_income"]
     preprocess = ColumnTransformer(
         [
             (
                 "num",
-                Pipeline([("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler())]),
+                Pipeline(
+                    [("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler())]
+                ),
                 numeric,
             ),
             ("cat", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_COLUMNS),
@@ -39,11 +62,6 @@ def build_pipeline(n_estimators: int, max_depth: int, seed: int) -> Pipeline:
         [
             ("features", FunctionTransformer(add_features)),
             ("prep", preprocess),
-            (
-                "model",
-                RandomForestClassifier(
-                    n_estimators=n_estimators, max_depth=max_depth, random_state=seed, n_jobs=1
-                ),
-            ),
+            ("model", build_classifier(model_cfg, seed)),
         ]
     )
