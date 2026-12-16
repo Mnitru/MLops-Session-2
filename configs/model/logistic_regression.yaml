@@ -1,0 +1,4 @@
+# Logistic regression on the same features: python -m mlproject.train model=logistic_regression
+name: logistic_regression
+C: 1.0            # inverse regularisation strength
+max_iter: 1000

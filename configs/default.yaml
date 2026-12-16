@@ -1,4 +1,10 @@
 # Project parameters. Keep settings here, not in the code.
+# The model is a Hydra config group (configs/model/): random_forest by default,
+# or model=logistic_regression on the command line.
+defaults:
+  - model: random_forest
+  - _self_
+
 seed: 42
 
 data:
@@ -6,10 +12,6 @@ data:
   sample_path: data/sample/credit_sample.csv
   target: default
   test_size: 0.2
-
-model:
-  n_estimators: 200
-  max_depth: 8
 
 # Used from Session 2 onwards
 mlflow:

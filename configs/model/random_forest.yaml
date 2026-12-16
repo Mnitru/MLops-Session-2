@@ -1,0 +1,4 @@
+# Random forest (the Session 1 model). Selected by default in configs/default.yaml.
+name: random_forest
+n_estimators: 200
+max_depth: 8

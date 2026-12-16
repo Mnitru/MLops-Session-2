@@ -4,6 +4,8 @@
     python -m mlproject.train model.max_depth=12
     python -m mlproject.train -m model.max_depth=4,8,12 model.n_estimators=100,300
     python -m mlproject.train model.max_depth=8 model.n_estimators=300 mlflow.register=true
+    python -m mlproject.train model=logistic_regression model.C=0.1   # the second model
+    python -m mlproject.train -m model=random_forest,logistic_regression
     python -m mlproject.train data.raw_path=data/sample/credit_sample.csv   # quick smoke run
 
 Every run logs its parameters, metrics, model and two tags (git_sha, data_hash) to the
